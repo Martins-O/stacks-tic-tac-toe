@@ -2,8 +2,5 @@ contracts/
 tests/
 settings/
 deployments/
-*.md
-!frontend/
 Clarinet.toml
 vitest.config.js
-tsconfig.json
