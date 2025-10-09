@@ -15,14 +15,21 @@ const appDetails = {
   icon: "https://cryptologos.cc/logos/stacks-stx-logo.png",
 };
 
-const appConfig = new AppConfig(["store_write"]);
-const userSession = new UserSession({ appConfig });
+// Only initialize Stacks objects on client-side
+let appConfig: AppConfig | null = null;
+let userSession: UserSession | null = null;
+
+if (typeof window !== "undefined") {
+  appConfig = new AppConfig(["store_write"]);
+  userSession = new UserSession({ appConfig });
+}
 
 export function useStacks() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [stxBalance, setStxBalance] = useState(0);
 
   function connectWallet() {
+    if (!userSession) return;
     showConnect({
       appDetails,
       onFinish: () => {
@@ -33,6 +40,7 @@ export function useStacks() {
   }
 
   function disconnectWallet() {
+    if (!userSession) return;
     userSession.signUserOut();
     setUserData(null);
   }
@@ -124,6 +132,7 @@ export function useStacks() {
   }
 
   useEffect(() => {
+    if (!userSession) return;
     if (userSession.isSignInPending()) {
       userSession.handlePendingSignIn().then((userData) => {
         setUserData(userData);

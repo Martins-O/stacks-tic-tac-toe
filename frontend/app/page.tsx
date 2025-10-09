@@ -1,4 +1,4 @@
-import { GamesList } from "@/components/games-list";
+import { StacksGamesList } from "@/components/stacks-wrapper";
 import { getAllGames } from "@/lib/contract";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function Home() {
         </span>
       </div>
 
-      <GamesList games={games} />
+      <StacksGamesList games={games} />
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { GameBoard } from "./game-board";
 import { useStacks } from "@/hooks/use-stacks";
 import { useMemo } from "react";
 import { formatStx } from "@/lib/stx-utils";
+import { ClientOnly } from "./client-only";
 
 export function GamesList({ games }: { games: Game[] }) {
   const { userData } = useStacks();
@@ -47,7 +48,8 @@ export function GamesList({ games }: { games: Game[] }) {
 
   return (
     <div className="w-full max-w-4xl space-y-12">
-      {userData ? (
+      <ClientOnly>
+        {userData ? (
         <div>
           <h2 className="text-2xl font-bold mb-4">Active Games</h2>
           {userGames.length === 0 ? (
@@ -86,7 +88,8 @@ export function GamesList({ games }: { games: Game[] }) {
             </div>
           )}
         </div>
-      ) : null}
+        ) : null}
+      </ClientOnly>
 
       <div>
         <h2 className="text-2xl font-bold mb-4">Joinable Games</h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/navbar";
+import { StacksNavbar } from "@/components/stacks-wrapper";
 import { NotificationProvider } from "@/components/notification-provider";
 import { NotificationToast } from "@/components/notification-toast";
 
@@ -18,7 +18,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <NotificationProvider>
-          <Navbar />
+          <StacksNavbar />
           {children}
           <NotificationToast />
         </NotificationProvider>
