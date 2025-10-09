@@ -162,7 +162,7 @@ export async function getGame(gameId: number) {
       board: gameCV["board"].value.map((cell) => parseInt(cell.value.toString())),
       winner:
         gameCV["winner"].type === "some" ? gameCV["winner"].value.value : null,
-      "is-draw": gameCV["is-draw"] ? cvToValue(gameCV["is-draw"]) : false,
+      "is-draw": gameCV["is-draw"] && gameCV["is-draw"].type ? cvToValue(gameCV["is-draw"]) : false,
     };
 
     return game;
