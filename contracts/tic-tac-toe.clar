@@ -18,7 +18,8 @@
         bet-amount: uint,
         board: (list 9 uint),
         
-        winner: (optional principal)
+        winner: (optional principal),
+        is-draw: bool
     }
 )
 
@@ -37,7 +38,8 @@
             is-player-one-turn: false,
             bet-amount: bet-amount,
             board: game-board,
-            winner: none
+            winner: none,
+            is-draw: false
         })
     )
 
@@ -74,7 +76,8 @@
         (game-data (merge original-game-data {
             board: game-board,
             player-two: (some contract-caller),
-            is-player-one-turn: true
+            is-player-one-turn: true,
+            is-draw: false
         }))
     )
 
@@ -115,12 +118,15 @@
         (game-board (unwrap! (replace-at? original-board move-index move) (err ERR_INVALID_MOVE)))
         ;; Check if the game has been won now with this modified board
         (is-now-winner (has-won game-board))
+        ;; Check if the board is now full (draw condition)
+        (is-now-draw (and (not is-now-winner) (is-board-full game-board)))
         ;; Merge the game data with the updated board and marking the next turn to be player two's turn
-        ;; Also mark the winner if the game has been won
+        ;; Also mark the winner if the game has been won, or mark as draw if board is full
         (game-data (merge original-game-data {
             board: game-board,
             is-player-one-turn: (not is-player-one-turn),
-            winner: (if is-now-winner (some player-turn) none)
+            winner: (if is-now-winner (some player-turn) none),
+            is-draw: is-now-draw
         }))
     )
 
@@ -132,7 +138,17 @@
     (asserts! (validate-move original-board move-index move) (err ERR_INVALID_MOVE))
 
     ;; if the game has been won, transfer the (bet amount * 2 = both players bets) STX to the winner
-    (if is-now-winner (try! (as-contract (stx-transfer? (* u2 (get bet-amount game-data)) tx-sender player-turn))) false)
+    ;; if the game is a draw, refund each player their original bet amount
+    (if is-now-winner
+        (try! (as-contract (stx-transfer? (* u2 (get bet-amount game-data)) tx-sender player-turn)))
+        (if is-now-draw
+            (begin
+                (try! (as-contract (stx-transfer? (get bet-amount game-data) tx-sender (get player-one game-data))))
+                (try! (as-contract (stx-transfer? (get bet-amount game-data) tx-sender (unwrap! (get player-two game-data) (err ERR_GAME_NOT_FOUND)))))
+            )
+            false
+        )
+    )
 
     ;; Update the games map with the new game data
     (map-set games game-id game-data)
@@ -167,8 +183,18 @@
     (and (is-eq index-in-range true) (is-eq x-or-o true) empty-spot)
 ))
 
+;; Given a board, return true if all cells are filled (no empty cells remain)
+(define-private (is-board-full (board (list 9 uint)))
+    (is-eq (len (filter is-empty-cell board)) u0)
+)
+
+;; Helper function to check if a cell is empty (value is 0)
+(define-private (is-empty-cell (cell uint))
+    (is-eq cell u0)
+)
+
 ;; Given a board, return true if any possible three-in-a-row line has been completed
-(define-private (has-won (board (list 9 uint))) 
+(define-private (has-won (board (list 9 uint)))
     (or
         (is-line board u0 u1 u2) ;; Row 1
         (is-line board u3 u4 u5) ;; Row 2

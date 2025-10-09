@@ -132,6 +132,7 @@ describe("Tic Tac Toe Tests", () => {
           Cl.uint(0),
         ]),
         winner: Cl.some(Cl.principal(alice)),
+        "is-draw": Cl.bool(false),
       })
     );
   });
@@ -166,6 +167,48 @@ describe("Tic Tac Toe Tests", () => {
           Cl.uint(1),
         ]),
         winner: Cl.some(Cl.principal(bob)),
+        "is-draw": Cl.bool(false),
+      })
+    );
+  });
+
+  it("handles draw games and refunds both players", () => {
+    // Create a draw scenario: X-O-X / O-X-X / O-X-O
+    createGame(200, 0, 1, alice); // Game ID 0: X at position 0 (Alice)
+    joinGame(1, 2, bob);          // O at position 1 (Bob)
+    play(2, 1, alice);            // X at position 2 (Alice)
+    play(3, 2, bob);              // O at position 3 (Bob)
+    play(4, 1, alice);            // X at position 4 (Alice)
+    play(6, 2, bob);              // O at position 6 (Bob)
+    play(5, 1, alice);            // X at position 5 (Alice)
+    play(8, 2, bob);              // O at position 8 (Bob)
+
+    // Final move that creates the draw
+    const { result: finalMove, events } = play(7, 1, alice); // X at position 7 (Alice)
+    expect(finalMove).toBeOk(Cl.uint(0));
+    expect(events.length).toBe(3); // print_event and 2 stx_transfer_events (refunds)
+
+    // Verify the game state shows it's a draw
+    const gameData = simnet.getMapEntry("tic-tac-toe", "games", Cl.uint(0));
+    expect(gameData).toBeSome(
+      Cl.tuple({
+        "player-one": Cl.principal(alice),
+        "player-two": Cl.some(Cl.principal(bob)),
+        "is-player-one-turn": Cl.bool(false),
+        "bet-amount": Cl.uint(200),
+        board: Cl.list([
+          Cl.uint(1), // X
+          Cl.uint(2), // O
+          Cl.uint(1), // X
+          Cl.uint(2), // O
+          Cl.uint(1), // X
+          Cl.uint(1), // X
+          Cl.uint(2), // O
+          Cl.uint(1), // X
+          Cl.uint(2), // O
+        ]),
+        winner: Cl.none(),
+        "is-draw": Cl.bool(true),
       })
     );
   });
