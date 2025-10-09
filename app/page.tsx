@@ -1,10 +1,17 @@
 import { StacksGamesList } from "@/components/stacks-wrapper";
-import { getAllGames } from "@/lib/contract";
+import { getAllGames, type Game } from "@/lib/contract";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const games = await getAllGames();
+  let games: Game[] = [];
+
+  try {
+    games = await getAllGames();
+  } catch (error) {
+    console.error('Failed to load games:', error);
+    // Games will remain as empty array
+  }
 
   return (
     <section className="flex flex-col items-center py-20">
