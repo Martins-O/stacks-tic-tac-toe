@@ -1,0 +1,6 @@
+contracts/
+tests/
+settings/
+deployments/
+Clarinet.toml
+vitest.config.js
