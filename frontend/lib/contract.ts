@@ -21,6 +21,7 @@ type GameCV = {
   "bet-amount": UIntCV;
   board: ListCV<UIntCV>;
   winner: OptionalCV<PrincipalCV>;
+  "is-draw": BooleanCV;
 };
 
 export type Game = {
@@ -31,6 +32,7 @@ export type Game = {
   "bet-amount": number;
   board: number[];
   winner: string | null;
+  "is-draw": boolean;
 };
 
 export enum Move {
@@ -106,6 +108,7 @@ export async function getGame(gameId: number) {
     board: gameCV["board"].value.map((cell) => parseInt(cell.value.toString())),
     winner:
       gameCV["winner"].type === "some" ? gameCV["winner"].value.value : null,
+    "is-draw": cvToValue(gameCV["is-draw"]),
   };
   return game;
 }
