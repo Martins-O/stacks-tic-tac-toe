@@ -53,6 +53,11 @@ export const EMPTY_BOARD = [
   Move.EMPTY,
 ];
 
+// Rate limiting helper
+function delay(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 export async function getAllGames() {
   try {
     // Fetch the latest-game-id from the contract
@@ -76,13 +81,36 @@ export async function getAllGames() {
     // Convert the uintCV to a JS/TS number type
     const latestGameId = parseInt(typedCV.value.toString());
 
-    // Loop from 0 to latestGameId-1 and fetch the game details for each game
-    const games: Game[] = [];
-    for (let i = 0; i < latestGameId; i++) {
-      const game = await getGame(i);
-      if (game) games.push(game);
+    if (latestGameId === 0) {
+      return [];
     }
-    return games;
+
+    // Limit to recent games to avoid rate limits and improve performance
+    const maxGames = 20;
+    const startIndex = Math.max(0, latestGameId - maxGames);
+    const games: Game[] = [];
+
+    console.log(`📋 Fetching ${Math.min(latestGameId - startIndex, maxGames)} most recent games...`);
+
+    // Fetch games with rate limiting - 200ms delay between requests
+    for (let i = startIndex; i < latestGameId; i++) {
+      try {
+        const game = await getGame(i);
+        if (game) {
+          games.push(game);
+        }
+
+        // Add delay to prevent rate limiting (max 5 requests per second)
+        if (i < latestGameId - 1) {
+          await delay(200);
+        }
+      } catch (error) {
+        console.error(`Failed to fetch game ${i}:`, error);
+        // Continue with other games instead of failing completely
+      }
+    }
+
+    return games.reverse(); // Show newest games first
   } catch (error) {
     console.error('Error fetching games:', error);
     return [];
@@ -108,10 +136,16 @@ export async function getGame(gameId: number) {
     }
 
     const responseCV = gameDetails as OptionalCV<TupleCV<GameCV>>;
+
     // If we get back a none, then the game does not exist and we return null
-    if (responseCV.type === "none") return null;
+    if (responseCV.type === "none") {
+      return null;
+    }
+
     // If we get back a value that is not a tuple, something went wrong and we return null
-    if (responseCV.value.type !== "tuple") return null;
+    if (responseCV.value.type !== "tuple") {
+      return null;
+    }
 
     // If we got back a GameCV tuple, we can convert it to a Game object
     const gameCV = responseCV.value.value;
@@ -128,8 +162,9 @@ export async function getGame(gameId: number) {
       board: gameCV["board"].value.map((cell) => parseInt(cell.value.toString())),
       winner:
         gameCV["winner"].type === "some" ? gameCV["winner"].value.value : null,
-      "is-draw": cvToValue(gameCV["is-draw"]),
+      "is-draw": gameCV["is-draw"] ? cvToValue(gameCV["is-draw"]) : false,
     };
+
     return game;
   } catch (error) {
     console.error('Error fetching game:', error);

@@ -44,9 +44,10 @@ export default function CreateGameClient() {
           type="number"
           className="w-full rounded bg-gray-800 px-1"
           placeholder="0"
-          value={betAmount}
+          value={betAmount || ""}
           onChange={(e) => {
-            setBetAmount(parseInt(e.target.value));
+            const value = parseInt(e.target.value);
+            setBetAmount(isNaN(value) ? 0 : value);
           }}
         />
         <div
