@@ -11,7 +11,7 @@ export function GamesList({ games }: { games: Game[] }) {
   const { userData } = useStacks();
 
   // User Games are games in which the user is a player
-  // and a winner has not been decided yet
+  // and a winner has not been decided yet and it's not a draw
   const userGames = useMemo(() => {
     if (!userData) return [];
     const userAddress = userData.profile.stxAddress.testnet;
@@ -19,7 +19,8 @@ export function GamesList({ games }: { games: Game[] }) {
       (game) =>
         (game["player-one"] === userAddress ||
           game["player-two"] === userAddress) &&
-        game.winner === null
+        game.winner === null &&
+        !game["is-draw"]
     );
     return filteredGames;
   }, [userData, games]);
@@ -33,14 +34,15 @@ export function GamesList({ games }: { games: Game[] }) {
     return games.filter(
       (game) =>
         game.winner === null &&
+        !game["is-draw"] &&
         game["player-one"] !== userAddress &&
         game["player-two"] === null
     );
   }, [games, userData]);
 
-  // Ended games are games in which the winner has been decided
+  // Ended games are games in which the winner has been decided or it's a draw
   const endedGames = useMemo(() => {
-    return games.filter((game) => game.winner !== null);
+    return games.filter((game) => game.winner !== null || game["is-draw"]);
   }, [games]);
 
   return (
@@ -156,7 +158,11 @@ export function GamesList({ games }: { games: Game[] }) {
                   {formatStx(game["bet-amount"])} STX
                 </div>
                 <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  Winner: {game["is-player-one-turn"] ? "O" : "X"}
+                  {game["is-draw"] ? (
+                    <span className="text-orange-400">Draw</span>
+                  ) : (
+                    `Winner: ${game["is-player-one-turn"] ? "O" : "X"}`
+                  )}
                 </div>
               </Link>
             ))}

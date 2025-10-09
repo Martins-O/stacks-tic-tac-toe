@@ -5,7 +5,8 @@ import { GameBoard } from "./game-board";
 import { abbreviateAddress, explorerAddress, formatStx } from "@/lib/stx-utils";
 import Link from "next/link";
 import { useStacks } from "@/hooks/use-stacks";
-import { useState } from "react";
+import { useNotifications } from "@/components/notification-provider";
+import { useState, useEffect } from "react";
 
 interface PlayGameProps {
   game: Game;
@@ -13,8 +14,23 @@ interface PlayGameProps {
 
 export function PlayGame({ game }: PlayGameProps) {
   const { userData, handleJoinGame, handlePlayGame } = useStacks();
+  const { addNotification } = useNotifications();
   const [board, setBoard] = useState(game.board);
   const [playedMoveIndex, setPlayedMoveIndex] = useState(-1);
+  const [previousGameState, setPreviousGameState] = useState(game);
+
+  // Show notification when game ends in a draw
+  useEffect(() => {
+    if (game["is-draw"] && !previousGameState["is-draw"]) {
+      addNotification(
+        `Game ended in a draw! Both players have been refunded ${formatStx(game["bet-amount"])} STX.`,
+        "warning",
+        8000
+      );
+    }
+    setPreviousGameState(game);
+  }, [game, previousGameState, addNotification]);
+
   if (!userData) return null;
 
   const isPlayerOne =
@@ -28,7 +44,7 @@ export function PlayGame({ game }: PlayGameProps) {
   const isMyTurn =
     (game["is-player-one-turn"] && isPlayerOne) ||
     (!game["is-player-one-turn"] && isPlayerTwo);
-  const isGameOver = game.winner !== null;
+  const isGameOver = game.winner !== null || game["is-draw"];
 
   function onCellClick(index: number) {
     const tempBoard = [...game.board];
@@ -88,6 +104,13 @@ export function PlayGame({ game }: PlayGameProps) {
             >
               {abbreviateAddress(game["winner"])}
             </Link>
+          </div>
+        )}
+
+        {game["is-draw"] && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-gray-500">Result: </span>
+            <span className="text-orange-500 font-semibold">Draw - Both players refunded</span>
           </div>
         )}
       </div>
