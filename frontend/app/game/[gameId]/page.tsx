@@ -1,7 +1,9 @@
-import { PlayGame } from "@/components/play-game";
+import { StacksPlayGame } from "@/components/stacks-wrapper";
 import { getGame } from "@/lib/contract";
 
 type Params = Promise<{ gameId: string }>;
+
+export const dynamic = 'force-dynamic';
 
 export default async function GamePage({ params }: { params: Params }) {
   const gameId = (await params).gameId;
@@ -17,7 +19,7 @@ export default async function GamePage({ params }: { params: Params }) {
         </span>
       </div>
 
-      <PlayGame game={game} />
+      <StacksPlayGame game={game} />
     </section>
   );
 }
